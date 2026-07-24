@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Malla Curricular Interactiva — Tema Claro
+   Malla Curricular Interactiva — Temas Claro / Oscuro
    ========================================================================== */
 
 :root {
@@ -21,6 +21,13 @@
     --brand-dark: #1e3a8a;
     --brand-soft: #edf2fe;
     --brand-ring: rgba(59, 108, 231, 0.30);
+
+    /* Superficies auxiliares */
+    --line-connector: #d5def0;
+    --input-bg: #ffffff;
+    --track-bg: #edf0f5;
+    --badge-neutral-bg: #eef1f5;
+    --navbar-gradient: linear-gradient(135deg, #1e3a8a, #3b6ce7 130%);
 
     /* Status: Pendiente */
     --status-pending-bg: #ffffff;
@@ -45,11 +52,24 @@
     --status-disabled-text: #aab3c2;
     --status-disabled-border: #eaedf3;
 
+    /* Requisito no cumplido */
+    --req-bad-bg: #fdecec;
+    --req-bad-text: #c53030;
+    --req-bad-border: #f8caca;
+
     /* Sombras */
     --shadow-xs: 0 1px 2px rgba(28, 36, 52, 0.05);
     --shadow-sm: 0 1px 3px rgba(28, 36, 52, 0.08), 0 1px 2px rgba(28, 36, 52, 0.04);
     --shadow-md: 0 5px 14px -3px rgba(28, 36, 52, 0.12), 0 2px 5px -2px rgba(28, 36, 52, 0.06);
     --shadow-lg: 0 14px 28px -8px rgba(28, 36, 52, 0.16), 0 4px 10px -4px rgba(28, 36, 52, 0.07);
+
+    /* Colores por área (etiquetas de opcionales) */
+    --area-bdatos: #0ea5a4;
+    --area-ia: #8b5cf6;
+    --area-ciencias: #f97316;
+    --area-sociales: #ec4899;
+    --area-gestion: #eab308;
+    --area-actint: #3b6ce7;
 
     --radius-sm: 8px;
     --radius-md: 12px;
@@ -57,6 +77,85 @@
 
     color-scheme: light;
 }
+
+/* --------------------------------- TEMA OSCURO --------------------------- */
+[data-theme="dark"] {
+    /* Fondos */
+    --bg-color: #000000;
+    --bg-panel: #0e0e0e;
+    --bg-panel-transparent: rgba(14, 14, 14, 0.85);
+    --bg-subtle: #161616;
+    --bg-subtle-border: #262626;
+
+    /* Textos */
+    --text-primary: #ededed;
+    --text-secondary: #9c9c9c;
+    --text-tertiary: #6b6b6b;
+
+    /* Branding */
+    --brand-color: #ffffff;
+    --brand-color-hover: #d4d4d4;
+    --brand-dark: #ffffff;
+    --brand-soft: rgba(255, 255, 255, 0.12);
+    --brand-ring: rgba(255, 255, 255, 0.28);
+
+    /* Superficies auxiliares */
+    --line-connector: #333333;
+    --input-bg: #000000;
+    --track-bg: #000000;
+    --badge-neutral-bg: #1f1f1f;
+    --navbar-gradient: linear-gradient(135deg, #0a0a0a, #1a1a1a 130%);
+
+    /* Status: Pendiente */
+    --status-pending-bg: #1a1a1a;
+    --status-pending-text: #cfcfcf;
+    --status-pending-border: #333333;
+    --status-pending-dot: #6b6b6b;
+
+    /* Status: Aprobada */
+    --status-approved-bg: rgba(255, 255, 255, 0.13);
+    --status-approved-text: #f0f0f0;
+    --status-approved-border: rgba(255, 255, 255, 0.38);
+    --status-approved-dot: #ffffff;
+
+    /* Status: Exonerada */
+    --status-exonerated-bg: rgba(34, 165, 89, 0.16);
+    --status-exonerated-text: #5fdd90;
+    --status-exonerated-border: rgba(34, 165, 89, 0.42);
+    --status-exonerated-dot: #2ec171;
+
+    /* Status: Bloqueada */
+    --status-disabled-bg: #151b28;
+    --status-disabled-text: #4d5769;
+    --status-disabled-border: #222b3a;
+
+    /* Requisito no cumplido */
+    --req-bad-bg: rgba(197, 48, 48, 0.16);
+    --req-bad-text: #f19a9a;
+    --req-bad-border: rgba(197, 48, 48, 0.4);
+
+    /* Sombras */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.38), 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 5px 14px -3px rgba(0, 0, 0, 0.48), 0 2px 5px -2px rgba(0, 0, 0, 0.32);
+    --shadow-lg: 0 14px 28px -8px rgba(0, 0, 0, 0.6), 0 4px 10px -4px rgba(0, 0, 0, 0.4);
+
+    /* Colores por área (etiquetas de opcionales) */
+    --area-bdatos: #2dd4d3;
+    --area-ia: #a78bfa;
+    --area-ciencias: #fb923c;
+    --area-sociales: #f472b6;
+    --area-gestion: #facc15;
+    --area-actint: #d4d4d4;
+
+    color-scheme: dark;
+}
+
+/* Contraste: en oscuro el acento es blanco, así que el texto sobre él va en negro */
+[data-theme="dark"] .semester-num { color: #000; }
+[data-theme="dark"] #cargarDatos { color: #000; }
+[data-theme="dark"] #cargarDatos .icon { color: #000; }
+[data-theme="dark"] .btn-counter:hover { color: #000; }
 
 * { box-sizing: border-box; }
 
@@ -78,6 +177,21 @@ body {
     font-size: 15px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Transición suave al alternar tema en superficies clave */
+.glass-panel,
+.semester-column,
+.area-card,
+.titulo-card,
+.status-card,
+.btn,
+.counter-wrapper,
+.btn-counter {
+    transition-property: background-color, border-color, color, box-shadow, transform;
+    transition-duration: 0.3s;
+    transition-timing-function: ease;
 }
 
 h1, h2, h3, h4 { letter-spacing: -0.01em; }
@@ -92,7 +206,7 @@ a { color: var(--brand-color); }
 
 /* --- Navigation --- */
 .navbar {
-    background: linear-gradient(135deg, var(--brand-dark), var(--brand-color) 130%);
+    background: var(--navbar-gradient);
     color: white;
     padding: 2.1rem 0 2.7rem;
     box-shadow: var(--shadow-md);
@@ -100,6 +214,47 @@ a { color: var(--brand-color); }
     position: relative;
     overflow: hidden;
 }
+
+/* --- Botón de tema (claro / oscuro) --- */
+.theme-toggle {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.1rem;
+    z-index: 3;
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.45);
+    transform: scale(1.06);
+}
+
+.theme-toggle:active { transform: scale(0.94); }
+
+.theme-toggle svg { display: block; }
+
+/* Mostramos el icono opuesto al tema activo (acción a realizar) */
+.theme-toggle .icon-moon { display: none; }
+.theme-toggle .icon-sun { display: block; }
+
+[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+[data-theme="light"] .theme-toggle .icon-moon { display: block; }
 
 .navbar::after {
     content: '';
@@ -197,7 +352,7 @@ a { color: var(--brand-color); }
     padding: 1.5rem 1.25rem 1.75rem;
     background:
         linear-gradient(var(--bg-panel), var(--bg-panel)) padding-box,
-        linear-gradient(135deg, var(--bg-subtle-border), #d5def0) border-box;
+        linear-gradient(135deg, var(--bg-subtle-border), var(--line-connector)) border-box;
     border: 1px solid transparent;
 }
 
@@ -235,7 +390,7 @@ a { color: var(--brand-color); }
     bottom: calc(-1.4rem - 1px);
     height: calc(1.4rem + 2px);
     width: 2px;
-    background: #d5def0;
+    background: var(--line-connector);
 }
 
 .semester-header {
@@ -249,7 +404,7 @@ a { color: var(--brand-color); }
     letter-spacing: 0.08em;
     color: var(--text-secondary);
     padding-bottom: 10px;
-    border-bottom: 1px dashed #d8e0ec;
+    border-bottom: 1px dashed var(--line-connector);
 }
 
 .semester-num {
@@ -263,7 +418,7 @@ a { color: var(--brand-color); }
     color: white;
     font-size: 0.82rem;
     font-weight: 800;
-    box-shadow: 0 0 0 4px var(--bg-subtle), 0 0 0 5px #d5def0;
+    box-shadow: 0 0 0 4px var(--bg-subtle), 0 0 0 5px var(--line-connector);
 }
 
 /* ==========================================================================
@@ -369,19 +524,47 @@ a { color: var(--brand-color); }
     flex: 1 1 175px;
 }
 
+/* Grupos de opcionales organizados por área */
+.opt-group { margin-bottom: 1.9rem; }
+.opt-group:last-child { margin-bottom: 0; }
+
 .group-label {
-    text-align: center;
-    font-size: 0.7rem;
-    color: var(--brand-color);
-    margin: 0 auto 0.9rem;
+    --area: var(--brand-color);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.72rem;
+    color: var(--area);
+    margin: 0 auto 1rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     width: fit-content;
-    padding: 0.3rem 0.95rem;
-    background: var(--brand-soft);
+    padding: 0.35rem 1rem 0.35rem 0.8rem;
+    background: color-mix(in srgb, var(--area) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--area) 30%, transparent);
     border-radius: 50px;
 }
+
+.group-label::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--area);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--area) 22%, transparent);
+}
+
+.group-label[data-area="bdatos"]   { --area: var(--area-bdatos); }
+.group-label[data-area="ia"]       { --area: var(--area-ia); }
+.group-label[data-area="ciencias"] { --area: var(--area-ciencias); }
+.group-label[data-area="sociales"] { --area: var(--area-sociales); }
+.group-label[data-area="gestion"]  { --area: var(--area-gestion); }
+.group-label[data-area="actint"]   { --area: var(--area-actint); }
+
+/* Centramos la etiqueta de cada grupo */
+.opt-group .group-label { display: flex; }
+.opt-group .row { margin-bottom: 0; }
 
 /* ==========================================================================
    STATUS CARD (contador sticky)
@@ -450,7 +633,7 @@ a { color: var(--brand-color); }
     position: relative;
     width: 100%;
     height: 10px;
-    background: #edf0f5;
+    background: var(--track-bg);
     border-radius: 6px;
     border: 1px solid var(--bg-subtle-border);
 }
@@ -495,7 +678,7 @@ a { color: var(--brand-color); }
     height: 44px;
     border-radius: 50%;
     border: 2px solid var(--brand-color);
-    background: white;
+    background: var(--input-bg);
     color: var(--brand-color);
     font-size: 1.4rem;
     font-weight: bold;
@@ -701,7 +884,7 @@ a { color: var(--brand-color); }
 
 .mini-bar-track {
     height: 6px;
-    background: white;
+    background: var(--input-bg);
     border: 1px solid var(--bg-subtle-border);
     border-radius: 4px;
     overflow: hidden;
@@ -755,7 +938,7 @@ a { color: var(--brand-color); }
 .progress-bar-container {
     width: 100%;
     height: 10px;
-    background-color: white;
+    background-color: var(--input-bg);
     border: 1px solid var(--bg-subtle-border);
     border-radius: 6px;
     overflow: hidden;
@@ -781,7 +964,7 @@ a { color: var(--brand-color); }
     padding: 4px 10px;
     border-radius: 20px;
     font-weight: 700;
-    background: #eef1f5;
+    background: var(--badge-neutral-bg);
     color: var(--text-secondary);
     letter-spacing: 0.02em;
 }
@@ -805,9 +988,9 @@ a { color: var(--brand-color); }
     padding: 3px 9px;
     border-radius: 6px;
     font-weight: 600;
-    background: #fdecec;
-    color: #c53030;
-    border: 1px solid #f8caca;
+    background: var(--req-bad-bg);
+    color: var(--req-bad-text);
+    border: 1px solid var(--req-bad-border);
 }
 
 .req-item.ok {

@@ -31,7 +31,7 @@ const dependenciasCombinadas = {
     "polCient":{ "aprobadas": [], "exoneradas": [] },
     "cts":{ "aprobadas": [], "exoneradas": [] },
     "intlnat":{ "aprobadas": [], "exoneradas": [] },
-    "teti":{"aprobadas": [], "exoneradas": [] },
+    "teti":{"aprobadas": [], "exoneradas": [] }, 
     // Previa: examen de Fundamentos de Bases de Datos (Anexo B - Ing. en Computación)
     "intDatos":{"aprobadas": [], "exoneradas": ["bd"] },
     // Previas exigidas: Bases de Datos, Análisis de algoritmos
@@ -40,6 +40,8 @@ const dependenciasCombinadas = {
     "bdNRel":{"aprobadas": ["bd"], "exoneradas": [] },
     // Previas: examen de Cálculo 2 (DIVV), GAL 2 y Probabilidad y Estadística
     "modEst":{"aprobadas": [], "exoneradas": ["calculoDivv", "gal2", "pye"] },
+    // Previas (Anexo B, plan 97): examen aprobado de Lógica y de Fundamentos de Bases de Datos
+    "ingOnto":{"aprobadas": [], "exoneradas": ["logica", "bd"] },
 };
 
 /* Créditos máximos por área (usados para las mini-barras de progreso) */
@@ -345,7 +347,7 @@ function cargarDatos(){
     const exoneradas = [
         "calculoDiv", "gal1", "matDiscreta1", "calculoDivv", "gal2", "matDiscreta2",
         "prog1", "logica", "pye", "prog2", "prog3","prog4", "tallerProg", "economia", "teoleng",
-        "adminGI", "progLogica", "arquitectura","practicaAdminGI", "intlnat", "bd", "metNum", "intProgFuncional", "cts", "polCient","iio","ingSoft","teti"
+        "adminGI", "progLogica", "arquitectura","practicaAdminGI", "intlnat", "bd", "metNum", "intProgFuncional", "cts", "polCient","iio","ingSoft","teti","sisop" 
     ];
 
     exoneradas.forEach(id => {
@@ -353,7 +355,7 @@ function cargarDatos(){
         if(el) actualizarClase(el, "exonerada");
     });
 
-    const aprobadas = [ "sisop" ];
+    const aprobadas = [ ];
     aprobadas.forEach(id => {
         const el = document.getElementById(id);
         if(el) actualizarClase(el, "aprobada");
@@ -372,8 +374,30 @@ function actualizarClase(elemento, agregarClase) {
     elemento.setAttribute("estado", agregarClase);
 }
 
+/* --- TEMA CLARO / OSCURO --- */
+function aplicarTema(tema) {
+    document.documentElement.setAttribute('data-theme', tema);
+    localStorage.setItem('mallaCurricularTema', tema);
+}
+
+function inicializarTema() {
+    const guardado = localStorage.getItem('mallaCurricularTema');
+    const prefiereOscuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const tema = guardado || (prefiereOscuro ? 'dark' : 'light');
+    aplicarTema(tema);
+
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+        toggle.addEventListener('click', () => {
+            const actual = document.documentElement.getAttribute('data-theme');
+            aplicarTema(actual === 'dark' ? 'light' : 'dark');
+        });
+    }
+}
+
 // Inicialización
 document.addEventListener('DOMContentLoaded', () => {
+    inicializarTema();
     cargarProgreso();
     recorrerDependencias();
     actualizarCreditos();
