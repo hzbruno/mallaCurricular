@@ -42,6 +42,8 @@ const dependenciasCombinadas = {
     "modEst":{"aprobadas": [], "exoneradas": ["calculoDivv", "gal2", "pye"] },
     // Previas (Anexo B, plan 97): examen aprobado de Lógica y de Fundamentos de Bases de Datos
     "ingOnto":{"aprobadas": [], "exoneradas": ["logica", "bd"] },
+    // Previas (Anexo B, plan 97): examen de Programación 4, examen de Fundamentos de Bases de Datos y curso de Taller de Programación
+    "sig":{"aprobadas": ["tallerProg"], "exoneradas": ["prog4", "bd"] },
 };
 
 /* Créditos máximos por área (usados para las mini-barras de progreso) */
