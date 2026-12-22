@@ -12,7 +12,14 @@
 const CONFIG = {
     creditosIngeniero: 450,
     creditosAnalista: 270,
+
+    /* Tope del contador manual de TALLERES. No incluye la pasantía ni el
+       proyecto de grado, que se cargan aparte (ver ACTIVIDADES). */
     maxCreditosTalleres: 18,
+
+    /* Rango permitido para una electiva propia */
+    electivaMinCreditos: 1,
+    electivaMaxCreditos: 30,
 
     /* Mínimos por área para el título de Analista en Computación */
     requisitosAnalista: [
@@ -24,8 +31,11 @@ const CONFIG = {
     ],
 };
 
-/* Áreas de formación. `max` es el objetivo usado por las mini-barras
-   (0 = área sin mínimo, se muestra solo el acumulado). */
+/* Áreas de formación. `max` es solo el objetivo visual de las mini-barras
+   (0 = área sin mínimo, se muestra solo el acumulado); no es un requisito
+   del plan. Los mínimos reales están en CONFIG.requisitosAnalista y GRUPOS.
+   Ojo: `actint.max` no tiene relación con CONFIG.maxCreditosTalleres, que
+   solo limita el contador manual de talleres. */
 const AREAS = {
     mate:     { nombre: 'Matemática',                corto: 'Mate',      max: 70, grupo: 'basicas' },
     ciencias: { nombre: 'Ciencias Experimentales',   corto: 'Ciencias',  max: 10, grupo: 'basicas' },
@@ -48,6 +58,25 @@ const GRUPOS = {
                        nota: 'Incluye materias del área más los créditos electivos que sumes en ella.' },
     complementarias: { nombre: 'Complementarias',                    min: 10 },
 };
+
+/* --------------------------------------------------------------------------
+   ACTIVIDADES (no son materias de la malla)
+   Se marcan como realizadas o no y suman una cantidad FIJA de créditos.
+   requisitos (se controlan solo con "Validar previas" activado):
+     minCreditos -> créditos aprobados, sin contar la propia actividad
+     minArea     -> mínimos por área, también sin contarla
+   requeridaPara: título que no se obtiene sin esta actividad.
+   Fuente: reglamentos de Pasantía y Proyecto de Grado (FING, Plan 97).
+   -------------------------------------------------------------------------- */
+const ACTIVIDADES = [
+    { id: 'pasantia', nombre: 'Pasantía', creditos: 10, area: 'actint',
+      descripcion: 'Práctica profesional reconocida por la comisión de pasantías. Suma exactamente 10 créditos.',
+      requisitos: { minCreditos: 200 } },
+    { id: 'proyectoGrado', nombre: 'Proyecto de Grado', creditos: 30, area: 'actint',
+      descripcion: 'Proyecto final de la carrera. Es obligatorio para el título de Ingeniero.',
+      requisitos: { minCreditos: 330, minArea: { mate: 70, prog: 60 } },
+      requeridaPara: 'ingeniero' },
+];
 
 /* Agrupación visual de las materias opcionales */
 const GRUPOS_OPCIONALES = [
@@ -170,8 +199,10 @@ const EJEMPLO_EXONERADAS = [
     'prog1', 'logica', 'pye', 'prog2', 'prog3', 'prog4', 'tallerProg', 'economia',
     'teoleng', 'adminGI', 'progLogica', 'arquitectura', 'practicaAdminGI', 'intlnat',
     'bd', 'metNum', 'intProgFuncional', 'cts', 'polCient', 'iio', 'ingSoft', 'teti', 'sisop',
+    'redes', 'pis', 'sig', 'ingOnto',
 ];
-const EJEMPLO_TALLERES = 14;
+const EJEMPLO_TALLERES = 4;
+const EJEMPLO_ACTIVIDADES = ['pasantia'];
 
 /* Ids viejos que hay que traducir al cargar progreso guardado */
 const IDS_MIGRADOS = { 'P.I.S': 'pis' };

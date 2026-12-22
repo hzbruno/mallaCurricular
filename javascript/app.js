@@ -1,9 +1,14 @@
 /* ==========================================================================
    MALLA CURRICULAR INTERACTIVA — lógica de la aplicación
-   Requiere datos.js (CONFIG, AREAS, GRUPOS, GRUPOS_OPCIONALES, MATERIAS)
+   Requiere datos.js (CONFIG, AREAS, GRUPOS, GRUPOS_OPCIONALES, MATERIAS, ACTIVIDADES)
 
    Ciclo de una materia:  pendiente → curso aprobado → exonerada → pendiente
    Los créditos se cuentan solo cuando la materia está EXONERADA.
+
+   Además de las materias, el total suma:
+     - talleres:    contador manual (0 .. CONFIG.maxCreditosTalleres)
+     - actividades: pasantía y proyecto de grado, créditos fijos (sí/no)
+     - electivas:   materias propias que agrega el usuario (ya aprobadas)
    ========================================================================== */
 'use strict';
 
@@ -23,6 +28,7 @@ const CLAVES = {
 };
 
 const MAX_UNDO = 60;
+const VERSION_DATOS = 3;   // 3: talleres y actividades (pasantía, proyecto) separados
 
 /* -------------------------------- Estado --------------------------------- */
 const materiasPorId = new Map();   // id -> materia
@@ -31,10 +37,13 @@ const nodos         = new Map();   // id -> <button>
 const refsArea      = new Map();   // area -> { valor, barra, item }
 const refsGrupo     = new Map();   // grupo -> { valor, barra }
 const refsSemestre  = new Map();   // nro -> { meta, barra }
+const refsActividad = new Map();   // id -> { card, boton, reqs }
 
 const app = {
     materias: {},                                   // id -> estado
-    talleres: 0,
+    talleres: 0,                                    // créditos manuales de talleres
+    actividades: {},                                // id de ACTIVIDADES -> realizada (bool)
+    electivas: [],                                  // [{ id, nombre, creditos, area }]
     validarPrevias: true,                           // respetar previas y desmarcar en cascada
     filtros: { texto: '', estado: 'todas', area: 'todas' },
 };
@@ -66,6 +75,12 @@ function normalizar(texto) {
 function nombreDe(id) {
     const m = materiasPorId.get(id);
     return m ? m.nombre : id;
+}
+
+/* "a", "a y b", "a, b y c" */
+function enumerar(nombres) {
+    if (nombres.length <= 1) return nombres.join('');
+    return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
 }
 
 function listaLegible(nombres, maximo = 3) {
@@ -102,7 +117,24 @@ function previasFaltantes(materia) {
         .map(p => p.tipo === 'examen' ? `${p.nombre} (examen)` : p.nombre);
 }
 
-/* Si una materia marcada perdió sus previas, vuelve a pendiente.
+/* Requisitos de una actividad (pasantía, proyecto), medidos sin contar
+   los créditos de la propia actividad. */
+function evaluarRequisitosActividad(act) {
+    const req = act.requisitos || {};
+    const { total, porArea } = calcularCreditos({ excluir: act.id });
+    const lista = [];
+    if (req.minCreditos) lista.push({ label: 'Créditos aprobados', actual: total, min: req.minCreditos });
+    Object.entries(req.minArea || {}).forEach(([area, min]) =>
+        lista.push({ label: AREAS[area].nombre, actual: porArea[area], min }));
+    return lista.map(r => ({ ...r, cumple: r.actual >= r.min }));
+}
+
+function cumpleActividad(act) {
+    if (!app.validarPrevias) return true;
+    return evaluarRequisitosActividad(act).every(r => r.cumple);
+}
+
+/* Si una materia o actividad marcada perdió sus previas/requisitos, se desmarca.
    Se repite hasta estabilizar, porque desmarcar una puede bloquear a otras. */
 function resolverCascada() {
     const desmarcadas = [];
@@ -115,6 +147,13 @@ function resolverCascada() {
             if (app.materias[materia.id] !== 'sin-cursar' && estaBloqueada(materia)) {
                 app.materias[materia.id] = 'sin-cursar';
                 desmarcadas.push(materia.nombre);
+                seguir = true;
+            }
+        }
+        for (const act of ACTIVIDADES) {
+            if (app.actividades[act.id] && !cumpleActividad(act)) {
+                app.actividades[act.id] = false;
+                desmarcadas.push(act.nombre);
                 seguir = true;
             }
         }
@@ -256,14 +295,74 @@ function crearTarjetaTitulo(clave, titulo, descripcion, meta) {
 
 function renderTitulos() {
     const cont = document.getElementById('titulos');
+    const areasAnalista = CONFIG.requisitosAnalista.map(r => `«${AREAS[r.area].nombre}»`);
+    const obligatorias = ACTIVIDADES.filter(a => a.requeridaPara === 'ingeniero').map(a => `el ${a.nombre}`);
+
     cont.appendChild(crearTarjetaTitulo(
         'analista', 'Analista en Computación',
-        'Requiere 270 créditos y mínimos específicos en Programación, Arquitectura/SO, Bases de Datos, Gestión y Talleres.',
+        `Requiere ${CONFIG.creditosAnalista} créditos y mínimos específicos en ${enumerar(areasAnalista)}.`,
         CONFIG.creditosAnalista));
     cont.appendChild(crearTarjetaTitulo(
         'ingeniero', 'Ingeniero en Computación',
-        'Requiere 450 créditos totales respetando los mínimos de cada grupo, más el proyecto final.',
+        `Requiere ${CONFIG.creditosIngeniero} créditos totales respetando los mínimos de cada grupo` +
+        (obligatorias.length ? `, más ${enumerar(obligatorias)}.` : '.'),
         CONFIG.creditosIngeniero));
+}
+
+/* Valores que salen de CONFIG y se muestran en el HTML estático */
+function renderConfig() {
+    document.getElementById('creditos-meta').textContent = `/ ${CONFIG.creditosIngeniero} créditos`;
+    document.getElementById('max-talleres').textContent = CONFIG.maxCreditosTalleres;
+
+    const marcador = document.getElementById('marcador-analista');
+    marcador.style.left = `${(CONFIG.creditosAnalista / CONFIG.creditosIngeniero) * 100}%`;
+    marcador.title = `Analista en Computación: ${CONFIG.creditosAnalista} créditos`;
+}
+
+function renderActividades() {
+    const cont = document.getElementById('actividades');
+    ACTIVIDADES.forEach(act => {
+        const reqs  = el('ul', { class: 'req-list' });
+        const boton = el('button', { class: 'actividad-toggle', type: 'button', 'data-actividad': act.id });
+        const card  = el('article', { class: 'actividad-card', 'data-area': act.area, 'data-hecha': 'false' }, [
+            el('div', { class: 'titulo-header' }, [
+                el('h3', { text: act.nombre }),
+                el('span', { class: 'actividad-creditos', text: `+${act.creditos} créditos` }),
+            ]),
+            el('p', { class: 'desc-text', text: act.descripcion }),
+            act.requisitos ? el('p', { class: 'actividad-sub', text: 'Requisitos' }) : null,
+            reqs,
+            boton,
+        ]);
+        refsActividad.set(act.id, { card, boton, reqs });
+        cont.appendChild(card);
+    });
+}
+
+function renderFormElectivas() {
+    const select = document.getElementById('electiva-area');
+    Object.entries(AREAS)
+        .sort((a, b) => a[1].nombre.localeCompare(b[1].nombre))
+        .forEach(([id, info]) => select.appendChild(el('option', { value: id, text: info.nombre })));
+
+    const creditos = document.getElementById('electiva-creditos');
+    creditos.min = CONFIG.electivaMinCreditos;
+    creditos.max = CONFIG.electivaMaxCreditos;
+}
+
+function renderElectivas() {
+    const lista = document.getElementById('electivas-lista');
+    lista.innerHTML = '';
+    document.getElementById('electivas-vacio').hidden = app.electivas.length > 0;
+
+    app.electivas.forEach(e => lista.appendChild(el('li', { class: 'electiva-item', 'data-area': e.area }, [
+        el('span', { class: 'electiva-nombre', text: e.nombre }),
+        el('span', { class: 'electiva-meta', text: `${e.creditos} créditos · ${AREAS[e.area].nombre}` }),
+        el('button', {
+            class: 'electiva-quitar', type: 'button', 'data-electiva': e.id,
+            'aria-label': `Quitar ${e.nombre}`, title: 'Quitar', text: '×',
+        }),
+    ])));
 }
 
 function renderFiltroAreas() {
@@ -277,7 +376,9 @@ function renderFiltroAreas() {
    CÁLCULO Y ACTUALIZACIÓN
    ========================================================================== */
 
-function calcularCreditos() {
+/* `excluir`: id de una actividad cuyos créditos no se cuentan (para medir
+   sus propios requisitos). */
+function calcularCreditos({ excluir = null } = {}) {
     const porArea = {};
     Object.keys(AREAS).forEach(a => porArea[a] = 0);
 
@@ -299,14 +400,30 @@ function calcularCreditos() {
         }
     });
 
-    /* Los créditos manuales de talleres/pasantías van al área de Talleres */
+    const desglose = { materias: total, electivas: 0, talleres: app.talleres, actividades: {} };
+
+    app.electivas.forEach(e => {
+        total += e.creditos;
+        porArea[e.area] += e.creditos;
+        desglose.electivas += e.creditos;
+    });
+
+    /* Los créditos manuales de talleres van al área de Talleres */
     total += app.talleres;
     porArea.actint += app.talleres;
+
+    /* Pasantía y proyecto: créditos fijos si están realizados */
+    ACTIVIDADES.forEach(act => {
+        const suma = app.actividades[act.id] && act.id !== excluir ? act.creditos : 0;
+        total += suma;
+        porArea[act.area] += suma;
+        desglose.actividades[act.id] = suma;
+    });
 
     const porGrupo = { basicas: 0, tecnicas: 0, complementarias: 0 };
     Object.entries(AREAS).forEach(([area, info]) => porGrupo[info.grupo] += porArea[area]);
 
-    return { total, porArea, porGrupo, conteo };
+    return { total, porArea, porGrupo, conteo, desglose };
 }
 
 function actualizarTarjetas() {
@@ -363,13 +480,36 @@ function actualizarResumen({ porArea, porGrupo }) {
     });
 }
 
+/* Cada requisito es numérico ({ label, actual, min }) o de sí/no ({ label, hecho }) */
 function pintarRequisitos(contenedor, requisitos) {
     contenedor.innerHTML = '';
     requisitos.forEach(req => {
+        const binario = typeof req.hecho === 'boolean';
+        const cumple = binario ? req.hecho : req.actual >= req.min;
         contenedor.appendChild(el('li', {
-            class: `req-item${req.actual >= req.min ? ' ok' : ''}`,
-            text: `${req.label}: ${req.actual}/${req.min}`,
+            class: `req-item${cumple ? ' ok' : ''}`,
+            text: binario ? `${req.label}: ${req.hecho ? '✓' : 'pendiente'}` : `${req.label}: ${req.actual}/${req.min}`,
         }));
+    });
+}
+
+function actualizarActividades() {
+    ACTIVIDADES.forEach(act => {
+        const refs = refsActividad.get(act.id);
+        const hecha = !!app.actividades[act.id];
+        const reqs = evaluarRequisitosActividad(act);
+        const bloqueada = !hecha && app.validarPrevias && reqs.some(r => !r.cumple);
+        const etiqueta = hecha ? '✓ Realizada' : bloqueada ? 'Faltan requisitos' : 'Marcar como realizada';
+
+        refs.card.dataset.hecha = hecha ? 'true' : 'false';
+        refs.card.classList.toggle('is-bloqueada', bloqueada);
+        pintarRequisitos(refs.reqs, reqs);
+
+        refs.boton.textContent = etiqueta;
+        refs.boton.title = hecha ? 'Clic para desmarcar' : '';
+        refs.boton.setAttribute('aria-pressed', hecha ? 'true' : 'false');
+        refs.boton.setAttribute('aria-disabled', bloqueada ? 'true' : 'false');
+        refs.boton.setAttribute('aria-label', `${act.nombre}, ${act.creditos} créditos. ${hecha ? 'Realizada' : etiqueta}`);
     });
 }
 
@@ -385,10 +525,16 @@ function actualizarTitulos({ total, porArea, porGrupo }, silencioso) {
     pintarRequisitos(document.getElementById('requisitos-analista'), reqAnalista);
 
     /* --- Ingeniero --- */
-    const reqIngeniero = Object.entries(GRUPOS).map(([clave, info]) => ({
-        label: info.nombre.split(',')[0], min: info.min, actual: porGrupo[clave],
-    }));
-    const ingenieroOk = total >= CONFIG.creditosIngeniero && reqIngeniero.every(r => r.actual >= r.min);
+    const reqIngeniero = [
+        ...Object.entries(GRUPOS).map(([clave, info]) => ({
+            label: info.nombre.split(',')[0], min: info.min, actual: porGrupo[clave],
+        })),
+        ...ACTIVIDADES.filter(a => a.requeridaPara === 'ingeniero').map(a => ({
+            label: a.nombre, hecho: !!app.actividades[a.id],
+        })),
+    ];
+    const ingenieroOk = total >= CONFIG.creditosIngeniero &&
+        reqIngeniero.every(r => typeof r.hecho === 'boolean' ? r.hecho : r.actual >= r.min);
 
     document.getElementById('bar-ingeniero').style.width = `${Math.min((total / CONFIG.creditosIngeniero) * 100, 100)}%`;
     document.getElementById('creditos-ingeniero').textContent = total;
@@ -407,7 +553,7 @@ function actualizarTitulos({ total, porArea, porGrupo }, silencioso) {
         });
 }
 
-function actualizarEncabezado({ total, conteo }) {
+function actualizarEncabezado({ total, conteo, desglose }) {
     const pct = Math.min((total / CONFIG.creditosIngeniero) * 100, 100);
 
     document.getElementById('creditos-total').textContent = total;
@@ -416,6 +562,10 @@ function actualizarEncabezado({ total, conteo }) {
     document.getElementById('stat-disponibles').textContent = conteo.disponibles;
     document.getElementById('stat-bloqueadas').textContent = conteo.bloqueadas;
     document.getElementById('stat-restantes').textContent = Math.max(CONFIG.creditosIngeniero - total, 0);
+
+    const partes = [`Materias ${desglose.materias}`, `Electivas propias ${desglose.electivas}`, `Talleres ${desglose.talleres}`];
+    ACTIVIDADES.forEach(a => partes.push(`${a.nombre} ${desglose.actividades[a.id]}`));
+    document.getElementById('status-desglose').textContent = partes.join(' · ');
 }
 
 /* Recalcula todo y refresca la UI. Devuelve las materias desmarcadas en cascada. */
@@ -425,6 +575,9 @@ function refrescar({ silencioso = false } = {}) {
 
     actualizarTarjetas();
     actualizarSemestres();
+    actualizarActividades();
+    actualizarContadorTalleres();
+    renderElectivas();
     actualizarResumen(totales);
     actualizarTitulos(totales, silencioso);
     actualizarEncabezado(totales);
@@ -438,7 +591,12 @@ function refrescar({ silencioso = false } = {}) {
    ========================================================================== */
 
 function instantanea() {
-    return { materias: { ...app.materias }, talleres: app.talleres };
+    return {
+        materias: { ...app.materias },
+        talleres: app.talleres,
+        actividades: { ...app.actividades },
+        electivas: app.electivas.map(e => ({ ...e })),
+    };
 }
 
 function apilarDeshacer() {
@@ -454,7 +612,8 @@ function deshacer() {
     const previo = pilaDeshacer.pop();
     app.materias = previo.materias;
     app.talleres = previo.talleres;
-    actualizarContadorTalleres();
+    app.actividades = previo.actividades;
+    app.electivas = previo.electivas;
     refrescar({ silencioso: true });
     guardarProgreso();
     notificar('Cambio deshecho.');
@@ -477,11 +636,15 @@ function alternarMateria(id, haciaAtras) {
 
     const desmarcadas = refrescar();
     guardarProgreso();
+    avisarDesmarcadas(desmarcadas);
+}
 
-    if (desmarcadas.length) {
-        notificar(`Se desmarcaron ${desmarcadas.length} materias que dejaron de cumplir previas: ${listaLegible(desmarcadas)}.`,
-            { tipo: 'aviso', duracion: 8000, accion: { label: 'Deshacer', fn: deshacer } });
-    }
+function avisarDesmarcadas(desmarcadas) {
+    if (!desmarcadas.length) return;
+    const texto = desmarcadas.length === 1
+        ? `«${desmarcadas[0]}» dejó de cumplir sus previas o requisitos y se desmarcó.`
+        : `Se desmarcaron ${desmarcadas.length} materias o actividades que dejaron de cumplir previas o requisitos: ${listaLegible(desmarcadas)}.`;
+    notificar(texto, { tipo: 'aviso', duracion: 8000, accion: { label: 'Deshacer', fn: deshacer } });
 }
 
 /* Resalta previas (lo que necesita) y habilitadas (lo que destraba) */
@@ -632,7 +795,7 @@ function setFiltroEstado(valor) {
 }
 
 /* ==========================================================================
-   TALLERES Y PASANTÍAS
+   TALLERES
    ========================================================================== */
 
 function cambiarCreditosTaller(delta) {
@@ -641,9 +804,9 @@ function cambiarCreditosTaller(delta) {
 
     apilarDeshacer();
     app.talleres = nuevo;
-    actualizarContadorTalleres();
-    refrescar();
+    const desmarcadas = refrescar();
     guardarProgreso();
+    avisarDesmarcadas(desmarcadas);
 }
 
 function actualizarContadorTalleres() {
@@ -654,23 +817,115 @@ function actualizarContadorTalleres() {
 }
 
 /* ==========================================================================
+   PASANTÍA Y PROYECTO DE GRADO
+   ========================================================================== */
+
+function alternarActividad(id) {
+    const act = ACTIVIDADES.find(a => a.id === id);
+    if (!act) return;
+
+    if (!app.actividades[id] && !cumpleActividad(act)) {
+        const faltan = evaluarRequisitosActividad(act)
+            .filter(r => !r.cumple)
+            .map(r => `${r.label} ${r.actual}/${r.min}`);
+        notificar(`«${act.nombre}» necesita: ${listaLegible(faltan)}.`, { tipo: 'aviso' });
+        return;
+    }
+
+    apilarDeshacer();
+    app.actividades[id] = !app.actividades[id];
+    const desmarcadas = refrescar();
+    guardarProgreso();
+    avisarDesmarcadas(desmarcadas);
+}
+
+/* ==========================================================================
+   ELECTIVAS PROPIAS
+   ========================================================================== */
+
+function nuevoIdElectiva() {
+    return `e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/* Devuelve una electiva válida o null */
+function sanearElectiva(dato) {
+    if (!dato || typeof dato !== 'object') return null;
+    const nombre = typeof dato.nombre === 'string' ? dato.nombre.trim().slice(0, 60) : '';
+    const creditos = Math.round(Number(dato.creditos));
+    if (!nombre || !AREAS[dato.area] || !Number.isFinite(creditos) ||
+        creditos < CONFIG.electivaMinCreditos || creditos > CONFIG.electivaMaxCreditos) return null;
+    const id = typeof dato.id === 'string' && dato.id ? dato.id : nuevoIdElectiva();
+    return { id, nombre, creditos, area: dato.area };
+}
+
+function agregarElectiva(form) {
+    const electiva = sanearElectiva({
+        nombre: form.elements.nombre.value,
+        creditos: form.elements.creditos.value,
+        area: form.elements.area.value,
+    });
+    if (!electiva) {
+        notificar(`Completá nombre, créditos (${CONFIG.electivaMinCreditos} a ${CONFIG.electivaMaxCreditos}) y área.`, { tipo: 'aviso' });
+        return;
+    }
+
+    apilarDeshacer();
+    app.electivas.push(electiva);
+    refrescar();
+    guardarProgreso();
+    form.reset();
+    form.elements.nombre.focus();
+    notificar(`Se agregó «${electiva.nombre}» (${electiva.creditos} créditos).`);
+}
+
+function quitarElectiva(id) {
+    const electiva = app.electivas.find(e => e.id === id);
+    if (!electiva) return;
+
+    apilarDeshacer();
+    app.electivas = app.electivas.filter(e => e.id !== id);
+    const desmarcadas = refrescar();
+    guardarProgreso();
+    if (desmarcadas.length) avisarDesmarcadas(desmarcadas);
+    else notificar(`Se quitó «${electiva.nombre}».`, { accion: { label: 'Deshacer', fn: deshacer } });
+}
+
+/* ==========================================================================
    PERSISTENCIA
    ========================================================================== */
 
+function datosActuales() {
+    return {
+        version: VERSION_DATOS,
+        materias: app.materias,
+        talleres: app.talleres,
+        actividades: app.actividades,
+        electivas: app.electivas,
+    };
+}
+
+/* Deja todo sin marcar (antes de cargar datos, reiniciar o el ejemplo) */
+function estadoVacio() {
+    MATERIAS.forEach(m => app.materias[m.id] = 'sin-cursar');
+    ACTIVIDADES.forEach(a => app.actividades[a.id] = false);
+    app.talleres = 0;
+    app.electivas = [];
+}
+
 function guardarProgreso() {
     try {
-        localStorage.setItem(CLAVES.datos, JSON.stringify({
-            version: 2,
-            materias: app.materias,
-            talleres: app.talleres,
-        }));
+        localStorage.setItem(CLAVES.datos, JSON.stringify(datosActuales()));
     } catch (e) {
         console.warn('No se pudo guardar el progreso', e);
     }
 }
 
+/* Aplica datos guardados o importados sobre el estado actual.
+   `migrado` indica datos de antes de la versión 3, cuando el contador de
+   talleres también incluía la pasantía. */
 function aplicarDatos(datos) {
-    if (!datos || typeof datos !== 'object') return 0;
+    const resultado = { aplicadas: 0, electivas: 0, migrado: false };
+    if (!datos || typeof datos !== 'object') return resultado;
     let aplicadas = 0;
 
     if (datos.materias && typeof datos.materias === 'object') {
@@ -683,19 +938,45 @@ function aplicarDatos(datos) {
         }
     }
     if (typeof datos.talleres === 'number') {
-        app.talleres = Math.max(0, Math.min(CONFIG.maxCreditosTalleres, Math.round(datos.talleres)));
+        app.talleres = Math.max(0, Math.min(CONFIG.maxCreditosTalleres, Math.round(datos.talleres))) || 0;
     }
-    return aplicadas;
+    if (datos.actividades && typeof datos.actividades === 'object') {
+        ACTIVIDADES.forEach(a => {
+            if (typeof datos.actividades[a.id] === 'boolean') app.actividades[a.id] = datos.actividades[a.id];
+        });
+    }
+    if (Array.isArray(datos.electivas)) {
+        const vistos = new Set();
+        datos.electivas.forEach(dato => {
+            const electiva = sanearElectiva(dato);
+            if (!electiva) return;
+            if (vistos.has(electiva.id)) electiva.id = nuevoIdElectiva();
+            vistos.add(electiva.id);
+            app.electivas.push(electiva);
+        });
+    }
+
+    resultado.aplicadas = aplicadas;
+    resultado.electivas = app.electivas.length;
+    resultado.migrado = (Number(datos.version) || 1) < VERSION_DATOS && app.talleres > 0;
+    return resultado;
 }
 
+function avisarMigracion() {
+    notificar(`Ahora talleres y pasantía se cargan por separado. Se conservaron tus ${app.talleres} créditos de talleres: ` +
+        'si incluían la pasantía, marcala en su panel y restá 10 al contador.', { tipo: 'aviso', duracion: 12000 });
+}
+
+/* Devuelve true si los datos guardados eran de una versión anterior */
 function cargarProgreso() {
+    let migrado = false;
     try {
         const guardado = localStorage.getItem(CLAVES.datos);
-        if (guardado) aplicarDatos(JSON.parse(guardado));
+        if (guardado) migrado = aplicarDatos(JSON.parse(guardado)).migrado;
     } catch (e) {
         console.warn('No se pudo leer el progreso guardado', e);
     }
-    actualizarContadorTalleres();
+    return migrado;
 }
 
 function guardarPreferencias() {
@@ -730,31 +1011,29 @@ function cargarDatosEjemplo() {
     if (!confirm('Esto reemplaza tu progreso actual por un ejemplo. ¿Seguir?')) return;
 
     apilarDeshacer();
-    MATERIAS.forEach(m => app.materias[m.id] = 'sin-cursar');
+    estadoVacio();
     EJEMPLO_EXONERADAS.forEach(id => { if (materiasPorId.has(id)) app.materias[id] = 'exonerada'; });
+    EJEMPLO_ACTIVIDADES.forEach(id => { if (id in app.actividades) app.actividades[id] = true; });
     app.talleres = EJEMPLO_TALLERES;
 
-    actualizarContadorTalleres();
     refrescar({ silencioso: true });
     guardarProgreso();
     notificar('Datos de ejemplo cargados.', { accion: { label: 'Deshacer', fn: deshacer } });
 }
 
 function reiniciarProgreso() {
-    if (!confirm('Se van a borrar todas las materias marcadas y los créditos de talleres. ¿Seguir?')) return;
+    if (!confirm('Se van a borrar las materias marcadas, las electivas propias, los talleres, la pasantía y el proyecto. ¿Seguir?')) return;
 
     apilarDeshacer();
-    MATERIAS.forEach(m => app.materias[m.id] = 'sin-cursar');
-    app.talleres = 0;
+    estadoVacio();
 
-    actualizarContadorTalleres();
     refrescar({ silencioso: true });
     guardarProgreso();
     notificar('Progreso reiniciado.', { accion: { label: 'Deshacer', fn: deshacer } });
 }
 
 function exportarProgreso() {
-    const datos = { version: 2, exportado: new Date().toISOString(), materias: app.materias, talleres: app.talleres };
+    const datos = { ...datosActuales(), exportado: new Date().toISOString() };
     const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
     const enlace = el('a', { href: url, download: `malla-progreso-${new Date().toISOString().slice(0, 10)}.json` });
 
@@ -770,14 +1049,16 @@ function importarProgreso(archivo) {
     lector.onload = () => {
         try {
             const datos = JSON.parse(lector.result);
+            if (!datos || typeof datos !== 'object') throw new Error('formato');
             apilarDeshacer();
-            MATERIAS.forEach(m => app.materias[m.id] = 'sin-cursar');
-            const aplicadas = aplicarDatos(datos);
+            estadoVacio();
+            const { aplicadas, electivas, migrado } = aplicarDatos(datos);
 
-            actualizarContadorTalleres();
             refrescar({ silencioso: true });
             guardarProgreso();
-            notificar(`Se importaron ${aplicadas} materias.`, { accion: { label: 'Deshacer', fn: deshacer } });
+            const extra = electivas ? ` y ${electivas} electivas propias` : '';
+            notificar(`Se importaron ${aplicadas} materias${extra}.`, { accion: { label: 'Deshacer', fn: deshacer } });
+            if (migrado) avisarMigracion();
         } catch (e) {
             notificar('El archivo no tiene un formato válido.', { tipo: 'aviso' });
         }
@@ -930,6 +1211,22 @@ function conectarEventos() {
     document.getElementById('taller-menos').addEventListener('click', () => cambiarCreditosTaller(-1));
     document.getElementById('taller-mas').addEventListener('click', () => cambiarCreditosTaller(1));
 
+    /* --- Pasantía y proyecto --- */
+    document.getElementById('actividades').addEventListener('click', evento => {
+        const boton = evento.target.closest('.actividad-toggle');
+        if (boton) alternarActividad(boton.dataset.actividad);
+    });
+
+    /* --- Electivas propias --- */
+    document.getElementById('form-electiva').addEventListener('submit', evento => {
+        evento.preventDefault();
+        agregarElectiva(evento.target);
+    });
+    document.getElementById('electivas-lista').addEventListener('click', evento => {
+        const boton = evento.target.closest('.electiva-quitar');
+        if (boton) quitarElectiva(boton.dataset.electiva);
+    });
+
     /* --- Tema --- */
     document.getElementById('theme-toggle').addEventListener('click', () => {
         aplicarTema(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
@@ -939,7 +1236,8 @@ function conectarEventos() {
     document.addEventListener('keydown', evento => {
         const escribiendo = ['INPUT', 'SELECT', 'TEXTAREA'].includes(evento.target.tagName);
 
-        if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z') {
+        /* Mientras se escribe, Ctrl+Z deshace el texto del campo, no el progreso */
+        if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z' && !escribiendo) {
             evento.preventDefault();
             deshacer();
         } else if (evento.key === '/' && !escribiendo) {
@@ -968,8 +1266,8 @@ function iniciar() {
         materia.previas.aprobadas = materia.previas.aprobadas || [];
         materia.previas.exoneradas = materia.previas.exoneradas || [];
         materiasPorId.set(materia.id, materia);
-        app.materias[materia.id] = 'sin-cursar';
     });
+    estadoVacio();
 
     MATERIAS.forEach(materia => {
         [...materia.previas.aprobadas, ...materia.previas.exoneradas].forEach(dep => {
@@ -981,15 +1279,24 @@ function iniciar() {
     tooltip.nodo = document.getElementById('tooltip');
 
     inicializarTema();
+    renderConfig();
     renderMalla();
     renderOpcionales();
+    renderActividades();
+    renderFormElectivas();
     renderResumen();
     renderTitulos();
     renderFiltroAreas();
     conectarEventos();
-    cargarProgreso();
+    const migrado = cargarProgreso();
     cargarPreferencias();
     refrescar({ silencioso: true });
+
+    /* Pasa los datos viejos al formato nuevo para avisar una sola vez */
+    if (migrado) {
+        guardarProgreso();
+        avisarMigracion();
+    }
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);
@@ -1001,4 +1308,5 @@ window.malla = {
     reiniciarProgreso,
     exportarProgreso,
     deshacer,
+    alternarActividad,
 };

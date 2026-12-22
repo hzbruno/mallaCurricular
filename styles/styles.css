@@ -164,6 +164,8 @@
 [data-theme="dark"] .semester-num,
 [data-theme="dark"] .btn-counter:hover,
 [data-theme="dark"] .chip.activo,
+[data-theme="dark"] .tool-btn.primario,
+[data-theme="dark"] .actividad-toggle:hover,
 [data-theme="dark"] .switch input:checked + .switch-track .switch-thumb { color: #000; }
 
 /* ==========================================================================
@@ -467,11 +469,18 @@ kbd {
 .milestone-marker {
     position: absolute;
     top: -4px;
-    left: 60%; /* 270 de 450 créditos = Analista */
+    left: 60%; /* lo recalcula renderConfig() con CONFIG */
     width: 2px;
     height: 16px;
     background: var(--text-tertiary);
     border-radius: 2px;
+}
+
+.status-desglose {
+    margin: 0.6rem 0 0;
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
 }
 
 .status-indicator {
@@ -1075,6 +1084,218 @@ kbd {
 }
 
 /* ==========================================================================
+   PASANTÍA Y PROYECTO DE GRADO
+   ========================================================================== */
+
+.panel-desc {
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    margin: 0 0 1.25rem;
+    max-width: 640px;
+}
+
+.actividades-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+}
+
+@media (min-width: 760px) {
+    .actividades-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.actividad-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-subtle);
+    padding: 1.4rem 1.5rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--bg-subtle-border);
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.actividad-card[data-hecha="true"] {
+    background: var(--status-exonerated-bg);
+    border-color: var(--status-exonerated-border);
+}
+
+.actividad-creditos {
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 20px;
+    color: var(--area-actint);
+    background: color-mix(in srgb, var(--area-actint) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--area-actint) 30%, transparent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.actividad-sub {
+    margin: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+}
+
+.actividad-card .req-list { margin: 0.5rem 0 1.25rem; }
+
+.actividad-toggle {
+    margin-top: auto;
+    align-self: flex-start;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 0.55rem 1.1rem;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--brand-color);
+    background: var(--input-bg);
+    color: var(--brand-color);
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.actividad-toggle:hover { background: var(--brand-color); color: #fff; }
+
+.actividad-card[data-hecha="true"] .actividad-toggle,
+.actividad-card[data-hecha="true"] .actividad-toggle:hover {
+    border-color: var(--status-exonerated-dot);
+    background: var(--status-exonerated-dot);
+    color: #fff;
+}
+
+.actividad-card.is-bloqueada .actividad-toggle,
+.actividad-card.is-bloqueada .actividad-toggle:hover {
+    border-color: var(--status-disabled-border);
+    background: var(--status-disabled-bg);
+    color: var(--status-disabled-text);
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   ELECTIVAS PROPIAS
+   ========================================================================== */
+
+.electiva-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.campo-nombre   { flex: 2 1 220px; }
+.campo-creditos { flex: 0 1 110px; }
+.campo-area     { flex: 1 1 200px; }
+
+.campo input,
+.campo select {
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text-primary);
+    background: var(--input-bg);
+    border: 1px solid var(--bg-subtle-border);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.7rem;
+    min-width: 0;
+}
+
+.campo input:focus,
+.campo select:focus {
+    outline: none;
+    border-color: var(--brand-color);
+    box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
+.tool-btn.primario {
+    background: var(--brand-color);
+    border-color: var(--brand-color);
+    color: #fff;
+    padding: 0.55rem 1.1rem;
+}
+
+.tool-btn.primario:hover {
+    background: var(--brand-color-hover);
+    border-color: var(--brand-color-hover);
+    color: #fff;
+}
+
+.electivas-lista {
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.electivas-lista:empty { display: none; }
+
+.electiva-item {
+    --area: var(--brand-color);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.4rem 0.4rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: var(--status-exonerated-bg);
+    border: 1px solid var(--status-exonerated-border);
+    border-left: 4px solid var(--area);
+    font-size: 0.85rem;
+}
+
+.electiva-nombre { font-weight: 700; color: var(--text-primary); }
+.electiva-meta { font-size: 0.78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+.electiva-quitar {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.electiva-quitar:hover { background: var(--req-bad-bg); color: var(--req-bad-text); }
+
+.electivas-vacio {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-tertiary);
+}
+
+.electiva-item[data-area="mate"]     { --area: var(--area-mate); }
+.electiva-item[data-area="ciencias"] { --area: var(--area-ciencias); }
+.electiva-item[data-area="prog"]     { --area: var(--area-prog); }
+.electiva-item[data-area="arqsisr"]  { --area: var(--area-arqsisr); }
+.electiva-item[data-area="bdatos"]   { --area: var(--area-bdatos); }
+.electiva-item[data-area="ingsoft"]  { --area: var(--area-ingsoft); }
+.electiva-item[data-area="gestion"]  { --area: var(--area-gestion); }
+.electiva-item[data-area="actint"]   { --area: var(--area-actint); }
+.electiva-item[data-area="invstop"]  { --area: var(--area-invstop); }
+.electiva-item[data-area="calcnum"]  { --area: var(--area-calcnum); }
+.electiva-item[data-area="ia"]       { --area: var(--area-ia); }
+.electiva-item[data-area="sociales"] { --area: var(--area-sociales); }
+
+/* ==========================================================================
    RESUMEN DE CRÉDITOS
    ========================================================================== */
 
@@ -1606,7 +1827,8 @@ kbd {
 
 @media print {
     .navbar, .toolbar, .theme-toggle, .toast-stack, .tooltip,
-    .taller-panel .counter-wrapper, .skip-link { display: none !important; }
+    .taller-panel .counter-wrapper, .skip-link,
+    .electiva-form, .electiva-quitar { display: none !important; }
 
     body { background: #fff; color: #000; }
 

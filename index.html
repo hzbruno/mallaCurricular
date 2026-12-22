@@ -52,19 +52,20 @@
             <div class="status-main">
                 <p class="status-creditos" aria-live="polite">
                     <strong id="creditos-total">0</strong>
-                    <span>/ 450 créditos</span>
+                    <span id="creditos-meta"></span>
                 </p>
                 <ul class="status-stats">
                     <li><span class="stat-num" id="stat-exoneradas">0</span> exoneradas</li>
                     <li><span class="stat-num" id="stat-disponibles">0</span> disponibles</li>
                     <li><span class="stat-num" id="stat-bloqueadas">0</span> bloqueadas</li>
-                    <li><span class="stat-num" id="stat-restantes">450</span> créditos restantes</li>
+                    <li><span class="stat-num" id="stat-restantes">0</span> créditos restantes</li>
                 </ul>
             </div>
             <div class="global-progress-track">
                 <div class="global-progress-fill" id="creditos-bar-global"></div>
-                <span class="milestone-marker" title="Analista en Computación: 270 créditos"></span>
+                <span class="milestone-marker" id="marcador-analista"></span>
             </div>
+            <p class="status-desglose" id="status-desglose" aria-live="polite"></p>
             <div class="status-indicator">
                 <span class="dot pending">Pendiente</span>
                 <span class="dot approved">Curso aprobado</span>
@@ -132,15 +133,43 @@
             <p class="panel-vacio is-oculta">Ninguna materia opcional coincide con el filtro.</p>
         </div>
 
+        <!-- ======================= ELECTIVAS PROPIAS ====================== -->
+        <h2 class="section-title">Electivas propias</h2>
+        <div class="glass-panel">
+            <p class="panel-desc">
+                Electivas que no están en la lista (de otras carreras, nuevas, etc.). Se cuentan como
+                aprobadas y suman al área que elijas.
+            </p>
+            <form id="form-electiva" class="electiva-form" autocomplete="off">
+                <label class="campo campo-nombre">
+                    <span>Nombre</span>
+                    <input name="nombre" type="text" maxlength="60" required placeholder="Nombre de la materia">
+                </label>
+                <label class="campo campo-creditos">
+                    <span>Créditos</span>
+                    <input name="creditos" id="electiva-creditos" type="number" inputmode="numeric" step="1" required>
+                </label>
+                <label class="campo campo-area">
+                    <span>Área</span>
+                    <select name="area" id="electiva-area" required>
+                        <option value="">Elegí un área…</option>
+                    </select>
+                </label>
+                <button type="submit" class="tool-btn primario">+ Agregar</button>
+            </form>
+            <ul class="electivas-lista" id="electivas-lista" aria-label="Electivas propias agregadas"></ul>
+            <p class="electivas-vacio" id="electivas-vacio">Todavía no agregaste electivas propias.</p>
+        </div>
+
         <!-- =========================== TALLERES =========================== -->
-        <h2 class="section-title">Talleres y pasantías</h2>
+        <h2 class="section-title">Talleres</h2>
         <div class="glass-panel taller-panel">
             <p class="taller-desc">
-                Créditos de talleres o pasantías cargados a mano. Suman al área de Talleres y Proyectos
-                (máximo <strong>18</strong>).
+                Créditos de talleres cargados a mano. Suman al área de Talleres y Proyectos
+                (máximo <strong id="max-talleres"></strong>). La pasantía y el proyecto de grado se marcan aparte.
             </p>
 
-            <div class="counter-wrapper" role="group" aria-label="Créditos de talleres y pasantías">
+            <div class="counter-wrapper" role="group" aria-label="Créditos de talleres">
                 <button type="button" class="btn-counter" id="taller-menos" aria-label="Quitar un crédito">−</button>
                 <div class="counter-display">
                     <span id="displayTaller" aria-live="polite">0</span>
@@ -150,6 +179,16 @@
             </div>
 
             <div class="taller-bar-track"><div class="taller-bar-fill" id="taller-bar"></div></div>
+        </div>
+
+        <!-- ================== PASANTÍA Y PROYECTO DE GRADO ================= -->
+        <h2 class="section-title">Pasantía y proyecto de grado</h2>
+        <div class="glass-panel">
+            <p class="panel-desc">
+                Cada una suma una cantidad fija de créditos al área de Talleres y Proyectos. Con
+                «Validar previas» activado se controla que cumplas sus requisitos.
+            </p>
+            <div class="actividades-grid" id="actividades"></div>
         </div>
 
         <!-- ============================ RESUMEN =========================== -->
