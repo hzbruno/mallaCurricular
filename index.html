@@ -6,15 +6,15 @@
     <meta name="description" content="Malla curricular interactiva de Ingeniería en Computación (Plan 97) — Facultad de Ingeniería, UdelaR. Seguí tus previas, créditos y progreso hacia los títulos.">
     <meta name="author" content="Bruno Hernández">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#3b6ce7" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f1217" media="(prefers-color-scheme: dark)">
     <title>Malla Curricular — Ingeniería en Computación</title>
 
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%230b4f8a'/><rect x='6' y='6' width='8' height='6' fill='%23fff'/><rect x='18' y='6' width='8' height='6' fill='%23fff'/><rect x='6' y='16' width='8' height='6' fill='%23fff' opacity='.55'/><rect x='18' y='16' width='8' height='10' fill='%23c1121f'/></svg>">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="styles/styles.css">
 
@@ -33,176 +33,195 @@
 
     <a class="skip-link" href="#malla">Saltar a la malla</a>
 
-    <nav class="navbar">
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema (claro/oscuro)">
-            <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-            <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        </button>
-        <div class="nav-content">
-            <span class="nav-eyebrow">Facultad de Ingeniería &middot; UdelaR</span>
-            <h1>Ingeniería en Computación</h1>
-            <span class="subtitle">Plan 97 &middot; Sistema de previaturas y créditos</span>
-        </div>
-    </nav>
+    <!-- ============================ ENCABEZADO ============================ -->
+    <header class="cabecera band">
+        <div class="cabecera-in">
+            <div class="cabecera-titulo">
+                <p class="facultad">Facultad de Ingeniería, UdelaR · Plan 97</p>
+                <h1>Ingeniería en Computación</h1>
+                <p class="bajada">Marcá lo que aprobaste y la malla te muestra qué podés cursar, cuántos créditos llevás y cuánto te falta para cada título.</p>
+            </div>
 
-    <main class="container">
-
-        <!-- ============================ RESUMEN ============================ -->
-        <section class="status-card" aria-label="Resumen de créditos">
-            <div class="status-main">
-                <p class="status-creditos" aria-live="polite">
+            <section class="marcador" aria-label="Resumen de créditos">
+                <p class="marcador-cifra" aria-live="polite">
                     <strong id="creditos-total">0</strong>
                     <span id="creditos-meta"></span>
                 </p>
+                <div class="global-progress-track">
+                    <div class="global-progress-fill" id="creditos-bar-global"></div>
+                    <span class="milestone-marker" id="marcador-analista"></span>
+                </div>
                 <ul class="status-stats">
                     <li><span class="stat-num" id="stat-exoneradas">0</span> exoneradas</li>
                     <li><span class="stat-num" id="stat-disponibles">0</span> disponibles</li>
                     <li><span class="stat-num" id="stat-bloqueadas">0</span> bloqueadas</li>
-                    <li><span class="stat-num" id="stat-restantes">0</span> créditos restantes</li>
+                    <li><span class="stat-num" id="stat-restantes">0</span> por hacer</li>
                 </ul>
-            </div>
-            <div class="global-progress-track">
-                <div class="global-progress-fill" id="creditos-bar-global"></div>
-                <span class="milestone-marker" id="marcador-analista"></span>
-            </div>
-            <p class="status-desglose" id="status-desglose" aria-live="polite"></p>
-            <div class="status-indicator">
-                <span class="dot pending">Pendiente</span>
-                <span class="dot approved">Curso aprobado</span>
-                <span class="dot exonerated">Exonerada</span>
-                <span class="dot blocked">Bloqueada</span>
-            </div>
-        </section>
+                <p class="status-desglose" id="status-desglose" aria-live="polite"></p>
+            </section>
 
-        <!-- ============================ TOOLBAR ============================ -->
-        <section class="toolbar" aria-label="Búsqueda, filtros y acciones">
-            <div class="toolbar-fila">
-                <div class="search-box">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                    <input type="search" id="buscador" placeholder="Buscar materia…  (tecla /)" aria-label="Buscar materia" autocomplete="off">
-                    <button type="button" id="limpiar-busqueda" class="search-clear" aria-label="Limpiar búsqueda" hidden>×</button>
-                </div>
+            <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema (claro/oscuro)">
+                <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            </button>
+        </div>
+    </header>
 
-                <label class="switch" title="Al desactivarlo podés marcar cualquier materia, sin controlar previas">
-                    <input type="checkbox" id="switch-previas" checked>
-                    <span class="switch-track"><span class="switch-thumb"></span></span>
-                    <span class="switch-label">Validar previas</span>
-                </label>
+    <!-- ============================ HERRAMIENTAS ========================== -->
+    <section class="toolbar" aria-label="Búsqueda, filtros y acciones">
+        <div class="toolbar-in">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" id="buscador" placeholder="Buscar materia  ( / )" aria-label="Buscar materia" autocomplete="off">
+                <button type="button" id="limpiar-busqueda" class="search-clear" aria-label="Limpiar búsqueda" hidden>×</button>
             </div>
 
-            <div class="toolbar-fila">
-                <div class="chips" role="group" aria-label="Filtrar por estado">
-                    <button type="button" class="chip activo" data-filtro="todas" aria-pressed="true">Todas</button>
-                    <button type="button" class="chip" data-filtro="disponible" aria-pressed="false">Disponibles</button>
-                    <button type="button" class="chip" data-filtro="bloqueada" aria-pressed="false">Bloqueadas</button>
-                    <button type="button" class="chip" data-filtro="aprobada" aria-pressed="false">Curso aprobado</button>
-                    <button type="button" class="chip" data-filtro="exonerada" aria-pressed="false">Exoneradas</button>
-                </div>
-
-                <select id="filtro-area" class="select-area" aria-label="Filtrar por área">
-                    <option value="todas">Todas las áreas</option>
-                </select>
-
-                <span class="filtro-resultado" id="filtro-resultado" aria-live="polite"></span>
+            <div class="chips" role="group" aria-label="Filtrar por estado">
+                <button type="button" class="chip activo" data-filtro="todas" aria-pressed="true">Todas</button>
+                <button type="button" class="chip" data-filtro="disponible" aria-pressed="false">Disponibles</button>
+                <button type="button" class="chip" data-filtro="bloqueada" aria-pressed="false">Bloqueadas</button>
+                <button type="button" class="chip" data-filtro="aprobada" aria-pressed="false">A examen</button>
+                <button type="button" class="chip" data-filtro="exonerada" aria-pressed="false">Exoneradas</button>
             </div>
 
-            <div class="toolbar-fila acciones">
-                <button type="button" class="tool-btn" id="accion-deshacer" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
-                <button type="button" class="tool-btn" id="accion-ejemplo">↺ Datos de ejemplo</button>
-                <button type="button" class="tool-btn" id="accion-exportar">↓ Exportar</button>
-                <button type="button" class="tool-btn" id="accion-importar">↑ Importar</button>
-                <button type="button" class="tool-btn peligro" id="accion-reiniciar">✕ Reiniciar</button>
+            <select id="filtro-area" class="select-area" aria-label="Filtrar por área">
+                <option value="todas">Todas las áreas</option>
+            </select>
+
+            <label class="switch" title="Al desactivarlo podés marcar cualquier materia, sin controlar previas">
+                <input type="checkbox" id="switch-previas" checked>
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span class="switch-label">Validar previas</span>
+            </label>
+
+            <span class="filtro-resultado" id="filtro-resultado" aria-live="polite"></span>
+
+            <div class="acciones">
+                <button type="button" class="tool-btn" id="accion-deshacer" title="Deshacer (Ctrl+Z)">Deshacer</button>
+                <button type="button" class="tool-btn" id="accion-ejemplo">Ejemplo</button>
+                <button type="button" class="tool-btn" id="accion-exportar">Exportar</button>
+                <button type="button" class="tool-btn" id="accion-importar">Importar</button>
+                <button type="button" class="tool-btn peligro" id="accion-reiniciar">Reiniciar</button>
             </div>
-        </section>
+        </div>
+    </section>
+
+    <main>
 
         <!-- ============================= MALLA ============================= -->
-        <h2 class="section-title" id="malla">Malla curricular</h2>
-        <div class="glass-panel malla-panel">
+        <section class="band band-malla" aria-labelledby="malla">
+            <div class="seccion-cab">
+                <h2 id="malla">Malla curricular</h2>
+                <ul class="leyenda" aria-label="Estados">
+                    <li><span class="muestra m-pendiente"></span>Disponible</li>
+                    <li><span class="muestra m-aprobada"></span>A examen</li>
+                    <li><span class="muestra m-exonerada"></span>Exonerada</li>
+                    <li><span class="muestra m-bloqueada"></span>Bloqueada</li>
+                    <li><span class="muestra m-linea-previa"></span>Previa</li>
+                    <li><span class="muestra m-linea-habilita"></span>Habilita</li>
+                </ul>
+            </div>
             <p class="malla-hint">
-                Clic en una materia para avanzar su estado (pendiente → curso aprobado → exonerada);
-                con <kbd>Shift</kbd> retrocedés. Pasá el mouse por encima para ver previas y qué habilita.
+                Clic en una materia para avanzar su estado (pendiente → a examen → exonerada); con
+                <kbd>Shift</kbd> retrocedés. Al pasar por encima se dibujan sus previas y lo que habilita.
+                <span class="solo-angosto">Deslizá hacia el costado para ver todos los semestres.</span>
             </p>
-            <div class="malla-grid" id="malla-grid"></div>
+            <div class="malla-scroll" id="malla-scroll">
+                <svg class="malla-lineas" id="malla-lineas" aria-hidden="true"></svg>
+                <div class="malla-grid" id="malla-grid"></div>
+            </div>
             <p class="panel-vacio is-oculta">Ninguna materia de la malla coincide con el filtro.</p>
-        </div>
+        </section>
 
         <!-- ========================== OPCIONALES ========================== -->
-        <h2 class="section-title">Materias opcionales</h2>
-        <div class="glass-panel">
-            <div id="opcionales"></div>
+        <section class="band band-alt" aria-labelledby="titulo-opcionales">
+            <div class="seccion-cab">
+                <h2 id="titulo-opcionales">Materias opcionales</h2>
+                <p class="seccion-nota">Agrupadas por área. Suman créditos al área y al grupo correspondiente.</p>
+            </div>
+            <div class="opcionales" id="opcionales"></div>
             <p class="panel-vacio is-oculta">Ninguna materia opcional coincide con el filtro.</p>
-        </div>
+        </section>
 
-        <!-- ======================= ELECTIVAS PROPIAS ====================== -->
-        <h2 class="section-title">Electivas propias</h2>
-        <div class="glass-panel">
-            <p class="panel-desc">
-                Electivas que no están en la lista (de otras carreras, nuevas, etc.). Se cuentan como
-                aprobadas y suman al área que elijas.
-            </p>
-            <form id="form-electiva" class="electiva-form" autocomplete="off">
-                <label class="campo campo-nombre">
-                    <span>Nombre</span>
-                    <input name="nombre" type="text" maxlength="60" required placeholder="Nombre de la materia">
-                </label>
-                <label class="campo campo-creditos">
-                    <span>Créditos</span>
-                    <input name="creditos" id="electiva-creditos" type="number" inputmode="numeric" step="1" required>
-                </label>
-                <label class="campo campo-area">
-                    <span>Área</span>
-                    <select name="area" id="electiva-area" required>
-                        <option value="">Elegí un área…</option>
-                    </select>
-                </label>
-                <button type="submit" class="tool-btn primario">+ Agregar</button>
-            </form>
-            <ul class="electivas-lista" id="electivas-lista" aria-label="Electivas propias agregadas"></ul>
-            <p class="electivas-vacio" id="electivas-vacio">Todavía no agregaste electivas propias.</p>
-        </div>
-
-        <!-- =========================== TALLERES =========================== -->
-        <h2 class="section-title">Talleres</h2>
-        <div class="glass-panel taller-panel">
-            <p class="taller-desc">
-                Créditos de talleres cargados a mano. Suman al área de Talleres y Proyectos
-                (máximo <strong id="max-talleres"></strong>). La pasantía y el proyecto de grado se marcan aparte.
-            </p>
-
-            <div class="counter-wrapper" role="group" aria-label="Créditos de talleres">
-                <button type="button" class="btn-counter" id="taller-menos" aria-label="Quitar un crédito">−</button>
-                <div class="counter-display">
-                    <span id="displayTaller" aria-live="polite">0</span>
-                    <span class="counter-label">créditos</span>
-                </div>
-                <button type="button" class="btn-counter" id="taller-mas" aria-label="Agregar un crédito">+</button>
+        <!-- ========================= OTROS CRÉDITOS ======================= -->
+        <section class="band" aria-labelledby="titulo-otros">
+            <div class="seccion-cab">
+                <h2 id="titulo-otros">Pasantía, proyecto y otros créditos</h2>
+                <p class="seccion-nota">La pasantía y el proyecto suman créditos fijos al área de Talleres y Proyectos. Con «Validar previas» activado se controla que cumplas sus requisitos.</p>
             </div>
 
-            <div class="taller-bar-track"><div class="taller-bar-fill" id="taller-bar"></div></div>
-        </div>
-
-        <!-- ================== PASANTÍA Y PROYECTO DE GRADO ================= -->
-        <h2 class="section-title">Pasantía y proyecto de grado</h2>
-        <div class="glass-panel">
-            <p class="panel-desc">
-                Cada una suma una cantidad fija de créditos al área de Talleres y Proyectos. Con
-                «Validar previas» activado se controla que cumplas sus requisitos.
-            </p>
             <div class="actividades-grid" id="actividades"></div>
-        </div>
+
+            <div class="otros-grid">
+                <!-- Electivas propias -->
+                <div class="bloque">
+                    <h3>Electivas propias</h3>
+                    <p class="bloque-desc">
+                        Electivas que no están en la lista (de otras carreras, nuevas, etc.). Se cuentan como
+                        aprobadas y suman al área que elijas.
+                    </p>
+                    <form id="form-electiva" class="electiva-form" autocomplete="off">
+                        <label class="campo campo-nombre">
+                            <span>Nombre</span>
+                            <input name="nombre" type="text" maxlength="60" required placeholder="Nombre de la materia">
+                        </label>
+                        <label class="campo campo-creditos">
+                            <span>Créditos</span>
+                            <input name="creditos" id="electiva-creditos" type="number" inputmode="numeric" step="1" required>
+                        </label>
+                        <label class="campo campo-area">
+                            <span>Área</span>
+                            <select name="area" id="electiva-area" required>
+                                <option value="">Elegí un área…</option>
+                            </select>
+                        </label>
+                        <button type="submit" class="tool-btn primario">Agregar</button>
+                    </form>
+                    <ul class="electivas-lista" id="electivas-lista" aria-label="Electivas propias agregadas"></ul>
+                    <p class="electivas-vacio" id="electivas-vacio">Todavía no agregaste electivas propias.</p>
+                </div>
+
+                <!-- Talleres -->
+                <div class="bloque taller-panel">
+                    <h3>Talleres</h3>
+                    <p class="bloque-desc">
+                        Créditos de talleres cargados a mano, hasta <strong id="max-talleres"></strong>.
+                        Suman al área de Talleres y Proyectos.
+                    </p>
+                    <div class="counter-wrapper" role="group" aria-label="Créditos de talleres">
+                        <button type="button" class="btn-counter" id="taller-menos" aria-label="Quitar un crédito">−</button>
+                        <div class="counter-display">
+                            <span id="displayTaller" aria-live="polite">0</span>
+                            <span class="counter-label">créditos</span>
+                        </div>
+                        <button type="button" class="btn-counter" id="taller-mas" aria-label="Agregar un crédito">+</button>
+                    </div>
+                    <div class="taller-bar-track"><div class="taller-bar-fill" id="taller-bar"></div></div>
+                </div>
+            </div>
+        </section>
 
         <!-- ============================ RESUMEN =========================== -->
-        <h2 class="section-title">Créditos por grupo y área</h2>
-        <div class="glass-panel" id="resumen"></div>
+        <section class="band band-alt" aria-labelledby="titulo-resumen">
+            <div class="seccion-cab">
+                <h2 id="titulo-resumen">Créditos por grupo y área</h2>
+                <p class="seccion-nota">Cada barra se llena al llegar al mínimo del plan o, en las áreas, a su meta de referencia.</p>
+            </div>
+            <div id="resumen"></div>
+        </section>
 
         <!-- ============================ TÍTULOS =========================== -->
-        <h2 class="section-title">Progreso de títulos</h2>
-        <div class="glass-panel" id="titulos"></div>
+        <section class="band" aria-labelledby="titulo-titulos">
+            <div class="seccion-cab">
+                <h2 id="titulo-titulos">Progreso de títulos</h2>
+            </div>
+            <div class="titulos-grid" id="titulos"></div>
+        </section>
 
     </main>
 
-    <footer class="footer">
-        <p>Desarrollado por Bruno Hernández &copy; 2025</p>
+    <footer class="footer band">
+        <p>Desarrollado por Bruno Hernández © 2025</p>
         <p class="footer-nota">
             Los datos de previas siguen los programas aprobados del Plan 97. Ante cualquier duda,
             vale lo que diga Bedelía.

@@ -176,7 +176,10 @@ function crearTarjeta(materia) {
     }, [
         el('span', { class: 'btn-nombre', text: materia.nombre }),
         el('span', { class: 'btn-meta' }, [
-            el('span', { class: 'btn-creditos', text: `${materia.creditos} créditos` }),
+            el('span', { class: 'btn-creditos' }, [
+                el('span', { class: 'btn-area', 'data-area': materia.area, title: AREAS[materia.area].nombre }),
+                document.createTextNode(`${materia.creditos} cr · ${AREAS[materia.area].corto}`),
+            ]),
             el('span', { class: 'btn-estado' }),
         ]),
     ]);
@@ -311,12 +314,13 @@ function renderTitulos() {
 
 /* Valores que salen de CONFIG y se muestran en el HTML estático */
 function renderConfig() {
-    document.getElementById('creditos-meta').textContent = `/ ${CONFIG.creditosIngeniero} créditos`;
+    document.getElementById('creditos-meta').textContent = `de ${CONFIG.creditosIngeniero} créditos`;
     document.getElementById('max-talleres').textContent = CONFIG.maxCreditosTalleres;
 
     const marcador = document.getElementById('marcador-analista');
     marcador.style.left = `${(CONFIG.creditosAnalista / CONFIG.creditosIngeniero) * 100}%`;
     marcador.title = `Analista en Computación: ${CONFIG.creditosAnalista} créditos`;
+    marcador.dataset.label = `Analista ${CONFIG.creditosAnalista}`;
 }
 
 function renderActividades() {
@@ -454,7 +458,8 @@ function actualizarSemestres() {
         const creditosTotal = materias.reduce((acc, m) => acc + m.creditos, 0);
         const creditosHechos = hechas.reduce((acc, m) => acc + m.creditos, 0);
 
-        refs.meta.textContent = `${hechas.length}/${materias.length} materias · ${creditosHechos}/${creditosTotal} créditos`;
+        refs.meta.textContent = `${creditosHechos} de ${creditosTotal} cr`;
+        refs.meta.title = `${hechas.length} de ${materias.length} materias exoneradas`;
         refs.barra.style.width = `${creditosTotal ? (creditosHechos / creditosTotal) * 100 : 0}%`;
         refs.barra.classList.toggle('is-complete', creditosHechos === creditosTotal && creditosTotal > 0);
     });
@@ -658,10 +663,73 @@ function resaltarRelaciones(id) {
         .forEach(dep => nodos.get(dep)?.classList.add('rel-previa'));
     (habilitaA.get(id) || [])
         .forEach(dep => nodos.get(dep)?.classList.add('rel-habilita'));
+    dibujarLineas(materia);
 }
 
 function limpiarResaltado() {
     nodos.forEach(btn => btn.classList.remove('rel-foco', 'rel-previa', 'rel-habilita'));
+    const svg = document.getElementById('malla-lineas');
+    if (svg) svg.replaceChildren();
+}
+
+/* Dibuja, detrás de las tarjetas de la malla, una curva desde cada previa
+   hasta la materia y desde la materia hasta lo que habilita. Solo une
+   tarjetas visibles que estén dentro de la malla (no las opcionales). */
+function dibujarLineas(materia) {
+    const caja = document.getElementById('malla-scroll');
+    const svg = document.getElementById('malla-lineas');
+    const foco = nodos.get(materia.id);
+    svg.replaceChildren();
+    if (!foco || !caja.contains(foco) || foco.classList.contains('is-oculta')) return;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const base = caja.getBoundingClientRect();
+    const ancho = caja.scrollWidth;
+    const alto = caja.scrollHeight;
+    svg.setAttribute('width', ancho);
+    svg.setAttribute('height', alto);
+    svg.setAttribute('viewBox', `0 0 ${ancho} ${alto}`);
+
+    const borde = (btn, lado) => {
+        const r = btn.getBoundingClientRect();
+        return {
+            x: (lado === 'der' ? r.right : r.left) - base.left + caja.scrollLeft,
+            y: r.top + r.height / 2 - base.top + caja.scrollTop,
+        };
+    };
+    const visible = btn => btn && caja.contains(btn) && !btn.classList.contains('is-oculta');
+
+    const trazar = (desde, hasta, clase) => {
+        let a = borde(desde, 'der');
+        const b = borde(hasta, 'izq');
+        let curva;
+        if (b.x - a.x > 8) {
+            const dx = Math.max((b.x - a.x) / 2, 20);
+            curva = `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`;
+        } else {
+            /* Misma columna: sale y entra por la izquierda con un arco */
+            a = borde(desde, 'izq');
+            curva = `M${a.x},${a.y} C${a.x - 26},${a.y} ${b.x - 26},${b.y} ${b.x},${b.y}`;
+        }
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', curva);
+        path.setAttribute('class', `linea ${clase}`);
+        const punta = document.createElementNS(ns, 'circle');
+        punta.setAttribute('cx', b.x);
+        punta.setAttribute('cy', b.y);
+        punta.setAttribute('r', 3.5);
+        punta.setAttribute('class', `punta ${clase}`);
+        svg.append(path, punta);
+    };
+
+    evaluarPrevias(materia).forEach(p => {
+        const desde = nodos.get(p.id);
+        if (visible(desde)) trazar(desde, foco, `linea-previa${p.cumple ? ' cumple' : ''}`);
+    });
+    (habilitaA.get(materia.id) || []).forEach(dep => {
+        const hasta = nodos.get(dep);
+        if (visible(hasta)) trazar(foco, hasta, 'linea-habilita');
+    });
 }
 
 /* ==========================================================================
